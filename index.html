@@ -1254,17 +1254,18 @@ function entretienCommence() {
   return CONFIG.questions.some(function (q) { return etatQuestion(q) !== 'vide'; });
 }
 
-function sauverBrouillon() {
+function sauverBrouillon(termine) {
   if (!entretienCommence() || etat.ecran === 'resultat') return;
   ecrireStockage(CLES.brouillon, {
     enregistreLe: new Date().toISOString(),
+    termine: termine === true,
     identite: etat.identite, reponses: etat.reponses,
     pratique: etat.pratique, pratiqueFaite: etat.pratiqueFaite, index: etat.index
   });
 }
 function planifierSauvegarde() {
   clearTimeout(minuteurSauvegarde);
-  minuteurSauvegarde = setTimeout(sauverBrouillon, 350);
+  minuteurSauvegarde = setTimeout(function () { sauverBrouillon(false); }, 350);
 }
 function effacerBrouillon() { ecrireStockage(CLES.brouillon, null); }
 
@@ -1538,11 +1539,14 @@ function rendreAccueil() {
   if (brouillon && brouillon.identite) {
     const total = CONFIG.questions.length;
     const position = Math.min(brouillon.index || 0, total - 1);
-    html += '<div class="carte teintee"><h2 style="margin-top:0">' + pic('reprendre') + 'Entretien en cours</h2>' +
+    html += '<div class="carte teintee"><h2 style="margin-top:0">' + pic('reprendre') +
+      (brouillon.termine ? 'Entretien à enregistrer' : 'Entretien en cours') + '</h2>' +
       '<p><b>' + esc(brouillon.identite.prenom || 'Candidate') + '</b> — ' + esc(dateLisible(brouillon.identite.date)) +
-      '<br><span class="petit">Arrêté à la question ' + (position + 1) + ' sur ' + total + ' : ' +
-      esc(CONFIG.questions[position].titre) + '</span></p>' +
-      '<button class="bouton avecPic" id="reprendre">Reprendre cet entretien' + pic('droite') + '</button>' +
+      '<br><span class="petit">' + (brouillon.termine
+        ? 'L’entretien est terminé, mais son résultat n’est pas dans l’historique.'
+        : 'Arrêté à la question ' + (position + 1) + ' sur ' + total + ' : ' + esc(CONFIG.questions[position].titre)) + '</span></p>' +
+      '<button class="bouton avecPic" id="reprendre">' + (brouillon.termine ? 'Revoir le résultat' : 'Reprendre cet entretien') +
+      pic('droite') + '</button>' +
       '<button class="bouton secondaire petit" id="jeter">Supprimer ce brouillon</button></div>';
   }
 
@@ -1602,7 +1606,8 @@ function rendreAccueil() {
       pratiqueFaite: !!brouillon.pratiqueFaite,
       index: brouillon.index || 0
     });
-    aller('entretien');
+    if (brouillon.termine) calculerEtAfficher();
+    else aller('entretien');
   }
   function demarrer() {
     effacerBrouillon();
@@ -1632,11 +1637,12 @@ function rendreAccueil() {
   surClic('commencer', function () {
     if (!brouillon || !brouillon.identite) { demarrer(); return; }
     dialogue({
-      titre: 'Un entretien est déjà en cours',
+      titre: brouillon.termine ? 'Un entretien n’est pas enregistré' : 'Un entretien est déjà en cours',
       message: 'Celui de ' + (brouillon.identite.prenom || 'la candidate précédente') +
-        ' n’est pas terminé. Commencer un nouvel entretien effacera son brouillon.',
+        (brouillon.termine ? ' n’est pas dans l’historique.' : ' n’est pas terminé.') +
+        ' Commencer un nouvel entretien effacera son brouillon.',
       actions: [
-        { id: 'reprendre', libelle: 'Reprendre l’entretien en cours' },
+        { id: 'reprendre', libelle: brouillon.termine ? 'Revoir son résultat' : 'Reprendre l’entretien en cours' },
         { id: 'nouveau', libelle: 'Commencer un nouvel entretien', style: 'danger' },
         { id: 'annuler', libelle: 'Annuler', style: 'secondaire' }
       ]
@@ -2026,7 +2032,9 @@ function demanderResultat() {
 function calculerEtAfficher() {
   etat.resultat = computeScore(construireAnswers(), CONFIG);
   etat.enregistre = false;
-  effacerBrouillon();
+  // Le brouillon reste jusqu'à l'enregistrement : si le téléphone ferme la page ici, rien n'est perdu.
+  clearTimeout(minuteurSauvegarde);
+  sauverBrouillon(true);
   aller('resultat');
 }
 
@@ -2290,6 +2298,7 @@ function enregistrerHistorique() {
     return false;
   }
   etat.enregistre = true;
+  effacerBrouillon();
   const bouton = document.getElementById('enregistrer');
   if (bouton) {
     bouton.disabled = true;
@@ -2317,7 +2326,7 @@ function rendreHistorique() {
   if (!stockageDisponible()) {
     html += '<p class="encadre">Le stockage local n’est pas disponible sur ce navigateur. L’app reste utilisable, mais rien n’est gardé.</p>';
   }
-  html += '<p>Les entretiens enregistrés restent sur ce téléphone. Personne d’autre n’y a accès.</p>';
+  html += '<p>Les 50 derniers entretiens enregistrés restent sur ce téléphone. Rien n’est envoyé ailleurs.</p>';
   if (!liste.length) html += '<p>Aucun entretien enregistré.</p>';
   else {
     html += '<ul class="liste">';
@@ -2327,7 +2336,8 @@ function rendreHistorique() {
         '<span class="chip ' + esc(verdictActuel(res.verdict) || 'vide') + '">' + esc(res.total != null ? res.total + '/100' : '—') + '</span></div>' +
         '<p class="petit">' + esc(dateLisible((item.identite || {}).date)) + ' — ' + esc(libellePoste(item.poste)) +
         ' — ' + compterDrapeaux((res.drapeaux || []).length) + '</p>' +
-        '<button class="bouton secondaire petit" data-ouvrir="' + position + '">Ouvrir</button></li>';
+        '<div class="rangee"><button class="bouton secondaire petit" data-ouvrir="' + position + '">Ouvrir</button>' +
+        '<button class="bouton secondaire petit" data-supprimer="' + position + '">Supprimer</button></div></li>';
     });
     html += '</ul><button class="bouton danger" id="effacer">Effacer l’historique</button>';
   }
@@ -2355,10 +2365,28 @@ function rendreHistorique() {
     aller('resultat');
   });
   brancher('[data-aller]', 'click', function (e) { aller(e.currentTarget.getAttribute('data-aller')); });
+  brancher('[data-supprimer]', 'click', function (e) {
+    const position = Number(e.currentTarget.getAttribute('data-supprimer'));
+    const prenom = ((liste[position] || {}).identite || {}).prenom || 'cette candidate';
+    dialogue({
+      titre: 'Supprimer cet entretien ?',
+      message: 'Les réponses et le résultat de ' + prenom + ' seront effacés de ce téléphone. C’est définitif.',
+      actions: [
+        { id: 'supprimer', libelle: 'Supprimer l’entretien', style: 'danger' },
+        { id: 'garder', libelle: 'Le garder', style: 'secondaire' }
+      ]
+    }).then(function (choix) {
+      if (choix !== 'supprimer') return;
+      ecrireStockage(CLES.historique, liste.filter(function (item, i) { return i !== position; }));
+      rendre();
+      annoncer('Entretien supprimé');
+    });
+  });
   surClic('effacer', function () {
     dialogue({
       titre: 'Effacer tout l’historique ?',
-      message: 'Les ' + liste.length + ' entretiens enregistrés sur ce téléphone seront supprimés. C’est définitif.',
+      message: (liste.length > 1 ? 'Les ' + liste.length + ' entretiens enregistrés sur ce téléphone seront supprimés.'
+        : 'L’entretien enregistré sur ce téléphone sera supprimé.') + ' C’est définitif.',
       actions: [
         { id: 'effacer', libelle: 'Effacer l’historique', style: 'danger' },
         { id: 'garder', libelle: 'Le garder', style: 'secondaire' }
