@@ -162,12 +162,14 @@ Ces seuils sont des valeurs de départ. Ils seront calibrés après une quinzain
 - **Épreuve pratique** recommandée (section 4).
 - **Écran de résultat** imprimable (CSS `@media print`).
 - **Export** de l'entretien en JSON et CSV (téléchargement local), fichiers nommés `entretien-<prénom>-<date>.json` / `.csv`.
-- **Historique local** facultatif (localStorage, `try/catch`), avec un bouton « Effacer l'historique ».
+- **Historique local** facultatif (localStorage, `try/catch`, 50 entretiens au plus), avec la suppression d'un seul
+  entretien et un bouton « Effacer l'historique ».
   Les entretiens enregistrés avec l'ancienne version à dix questions gardent leur résultat ; le détail
   de leurs réponses reste dans leur export JSON.
 - **Réglages** : mode plein soleil, affichage des seuils et des pondérations.
 - **Hors ligne** : aucune ressource externe.
 - **Reprise d'un entretien interrompu** : brouillon enregistré au fil de l'eau, proposé au retour sur l'accueil.
+  Il reste après l'affichage du résultat, jusqu'à l'enregistrement dans l'historique ou un nouvel entretien.
 - **Sommaire** : état de chaque question (répondu / à compléter / à faire) et accès direct à n'importe laquelle.
 - **Nouveau tirage** possible de la tâche à expliquer (Q1) et du scénario de Q3 ou Q4, quand il a déjà servi
   avec une autre candidate.
