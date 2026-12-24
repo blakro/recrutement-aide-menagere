@@ -31,11 +31,13 @@ concrets tirés au hasard, et un compte rendu écrit qu'on peut relire, imprimer
 
 | | |
 |---|---|
-| **En ligne** | https://blakro.github.io/recrutement-aide-menagere/ *(après activation de GitHub Pages)* |
+| **En ligne** | https://blakro.github.io/recrutement-aide-menagere/ |
 | **Hors ligne** | Télécharger `index.html` et l'ouvrir dans le navigateur du téléphone |
 | **Sur le téléphone** | Ouvrir le lien, puis « Ajouter à l'écran d'accueil » |
 
-Une fois la page chargée, tout fonctionne sans réseau. Les réponses restent sur le téléphone.
+Une fois la page chargée, tout fonctionne sans réseau. Les réponses restent sur le téléphone, et un entretien
+interrompu se reprend : même si la page se ferme, il est proposé au retour jusqu'à ce qu'on l'enregistre ou qu'on
+le supprime.
 
 ## Les cinq questions
 
@@ -102,7 +104,8 @@ faute de relecture par des locuteurs natifs : elles restent dans [`docs/QUESTION
 
 ## Vie privée
 
-Les réponses restent sur le téléphone de l'employeur, dans un historique local qu'on peut effacer d'un bouton.
+Les réponses restent sur le téléphone de l'employeur, dans un historique local qu'on peut effacer entièrement ou
+candidate par candidate.
 Les exports JSON et CSV sont des téléchargements locaux, et le dépôt refuse de les committer.
 Prévenir la candidate que ses réponses sont notées : l'app affiche le texte à lire avant de commencer.
 
@@ -116,7 +119,7 @@ node tests/run-selftest.mjs     # tests du barème (Node ≥ 18, sans dépendanc
 python3 -m http.server 8000     # aperçu local sur http://localhost:8000
 ```
 
-`index.html?selftest=1` lance les mêmes tests dans le navigateur.
+`index.html?selftest=1` lance les mêmes tests dans le navigateur. GitHub les relance à chaque modification.
 
 | Document | Contenu |
 |---|---|
