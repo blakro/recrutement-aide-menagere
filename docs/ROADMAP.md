@@ -5,7 +5,7 @@
 - [x] Entretien ramené à cinq questions, sans essai payé (08/10/2026)
 - [x] `index.html` : barème + tests verts
 - [x] Interface complète (fiche, entretien, épreuve pratique, résultat, export, historique, réglages)
-- [ ] Mise en ligne GitHub Pages
+- [x] Mise en ligne GitHub Pages
 - [ ] Premiers entretiens réels
 
 ## v2 (idées)
